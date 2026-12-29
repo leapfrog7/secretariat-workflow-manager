@@ -12,6 +12,7 @@ export default function CaseworkIssuePicker({ issues, selectedId = '', auth, onS
   const selectedIssue = useMemo(() => issues.find((issue) => issue.id === selectedId), [issues, selectedId]);
   const [query, setQuery] = useState(selectedIssue?.shortTitle || '');
   const [results, setResults] = useState([]);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [total, setTotal] = useState(0);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('idle');
@@ -67,6 +68,7 @@ export default function CaseworkIssuePicker({ issues, selectedId = '', auth, onS
         error,
       });
     }
+    if (!append) setActiveIndex(-1);
     setResults((current) => append ? [...current, ...response.items] : response.items);
     setTotal(response.total);
     setStatus('idle');
@@ -94,6 +96,7 @@ export default function CaseworkIssuePicker({ issues, selectedId = '', auth, onS
           role="combobox"
           aria-controls={listId}
           aria-expanded={open}
+          aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
           aria-autocomplete="list"
           value={query}
           placeholder="Search title, eFile no. or position"
@@ -103,14 +106,24 @@ export default function CaseworkIssuePicker({ issues, selectedId = '', auth, onS
             setOpen(true);
           }}
           onChange={(event) => {
+            setResults([]);
+            setActiveIndex(-1);
+            requestRef.current++;
             setQuery(event.target.value);
             setOpen(true);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') setOpen(false);
-            if (event.key === 'Enter' && results.length === 1) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               event.preventDefault();
-              choose(results[0]);
+              setOpen(true);
+              const index = Math.min(results.length - 1, Math.max(0, activeIndex + (event.key === 'ArrowDown' ? 1 : -1)));
+              setActiveIndex(index);
+              document.getElementById(`${listId}-${index}`)?.scrollIntoView({ block: 'nearest' });
+            }
+            if (event.key === 'Escape') setOpen(false);
+            if (event.key === 'Enter' && open && (results.length === 1 || results[activeIndex])) {
+              event.preventDefault();
+              choose(results[Math.max(0, activeIndex)]);
             }
           }}
           className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-10 text-sm font-medium text-slate-900 shadow-sm placeholder:text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100 sm:h-12"
@@ -120,8 +133,8 @@ export default function CaseworkIssuePicker({ issues, selectedId = '', auth, onS
 
       {open && (
         <div id={listId} role="listbox" className="popover-enter absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 max-h-80 origin-top overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl shadow-slate-900/10">
-          {results.map((issue) => (
-            <button key={issue.id} type="button" role="option" aria-selected={issue.id === selectedId} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(issue)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-teal-50">
+          {results.map((issue, index) => (
+            <button key={issue.id} id={`${listId}-${index}`} data-active={activeIndex === index} type="button" role="option" aria-selected={issue.id === selectedId} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(issue)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left data-[active=true]:bg-teal-50 hover:bg-teal-50">
               <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-800">{issue.shortTitle}</span><span className="mt-0.5 block text-xs text-slate-500">{issue.status || 'Pending'}</span></span>
               {issue.id === selectedId && <Check className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />}
             </button>

@@ -36,10 +36,18 @@ async function dataApiRequest(token, path, options = {}) {
   return payload;
 }
 
+async function requirePaidAccess(token, workspaceId) {
+  const allowed = await dataApiRequest(token, '/rpc/has_paid_ai_access', {
+    method: 'POST', body: JSON.stringify({ target_workspace_id: workspaceId }),
+  });
+  if (allowed !== true) throw Object.assign(new Error('Paid AI access is required.'), { status: 403, code: 'paid_ai_required' });
+}
+
 export async function reserveCloudAIRequest({ token, workspaceId, issueId, provider, operation, requestId, promptCharacters }) {
   if (!PROVIDERS.has(provider) || !OPERATIONS.has(operation)) {
     throw Object.assign(new Error('Invalid Cloud AI request.'), { status: 400, code: 'invalid_request' });
   }
+  await requirePaidAccess(token, workspaceId);
   const rows = await dataApiRequest(token, '/rpc/authorize_cloud_ai_request', {
     method: 'POST',
     body: JSON.stringify({
@@ -70,6 +78,7 @@ export async function reserveCloudAIReportRequest({
   if (!PROVIDERS.has(provider)) {
     throw Object.assign(new Error('Invalid Cloud AI request.'), { status: 400, code: 'invalid_request' });
   }
+  await requirePaidAccess(token, workspaceId);
   let rows;
   try {
     rows = await dataApiRequest(token, '/rpc/authorize_cloud_ai_report_request', {
@@ -97,6 +106,7 @@ export async function reserveCloudAIReportRequest({
 }
 
 export async function listAccessibleProviders({ token, workspaceId }) {
+  await requirePaidAccess(token, workspaceId);
   const query = new URLSearchParams({
     workspace_id: `eq.${workspaceId}`,
     select: 'provider,enabled,model,daily_user_request_limit,monthly_workspace_request_limit,monthly_budget_usd,input_cost_per_million_usd,output_cost_per_million_usd',

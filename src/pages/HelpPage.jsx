@@ -1,3 +1,4 @@
+import { useAuth } from '../features/auth/AuthContext';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -36,19 +37,20 @@ const sections = [
 ];
 
 export default function HelpPage() {
+  const { canUseAI } = useAuth();
   const scrollToTopic = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
     <>
-      <PageHeader title="How to use" description="A practical guide to access, Issue management, official records, AI drafting and data safety." />
+      <PageHeader title="How to use" description="A practical guide to access, Issue management, official records and data safety." />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav className="surface min-w-0 overflow-hidden rounded-md p-2 lg:sticky lg:top-20" aria-label="Topics on this page">
           <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">On this page</div>
           <div className="flex gap-1 overflow-x-auto lg:block">
-            {sections.map(([label, id]) => (
+            {sections.filter(([, id]) => canUseAI || !['ai', 'local-ai', 'api'].includes(id)).map(([label, id]) => (
               <button key={id} type="button" onClick={() => scrollToTopic(id)} className="block shrink-0 rounded px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-teal-50 hover:text-teal-800 lg:w-full">
                 {label}
               </button>
@@ -174,7 +176,7 @@ export default function HelpPage() {
             ]} />
           </HelpSection>
 
-          <HelpSection id="ai" icon={Bot} title="Preparing an AI-assisted draft" tone="violet">
+          {canUseAI && <HelpSection id="ai" icon={Bot} title="Preparing an AI-assisted draft" tone="violet">
             <GuideLocation link="/casework" label="Open Casework">Casework &gt; choose an Issue &gt; Prepare Communication</GuideLocation>
             <ol className="space-y-3">
               <Instruction number="1" title="Prepare the office profile">In Settings, enter the Ministry or Department, bilingual heading if required, place of issue and house-style notes. Select authorized signatories and the default document style.</Instruction>
@@ -189,9 +191,9 @@ export default function HelpPage() {
               <Instruction number="10" title="Review and save">Open Draft tools &gt; Review to find missing document details and unresolved placeholders. Verify every fact, citation, authority and approval, then use Save for routine changes. Use Save as separate version only when the current wording should be preserved independently. Record outgoing automatically preserves the issued copy.</Instruction>
             </ol>
             <div className="mt-5 flex gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-6 text-amber-950"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" /><p>AI output is a drafting aid, not an official decision. The responsible officer remains accountable for factual accuracy, authority, tone, classification and approval.</p></div>
-          </HelpSection>
+          </HelpSection>}
 
-          <HelpSection id="local-ai" icon={HardDrive} title="Using a Local LLM" tone="emerald">
+          {canUseAI && <HelpSection id="local-ai" icon={HardDrive} title="Using a Local LLM" tone="emerald">
             <GuideLocation link="/settings" label="Open Settings">Settings &gt; AI drafting</GuideLocation>
             <p className="text-sm leading-6 text-slate-700">Local AI is available now. The model runs through LM Studio on the user&apos;s own laptop; the hosted application does not run or pay for the model.</p>
             <div className="mt-4 rounded-md border border-slate-200 bg-slate-950 px-4 py-3 font-mono text-sm text-slate-100">
@@ -204,7 +206,7 @@ export default function HelpPage() {
               ['Model choice', 'A stronger instruct model generally follows official drafting constraints better. Small models should be used with conservative drafting and close review.'],
               ['Privacy boundary', 'Selected context is sent to LM Studio on that laptop. Stop the local server when it is not needed and do not expose it to the wider network without authentication.'],
             ]} />
-          </HelpSection>
+          </HelpSection>}
 
           <HelpSection id="data" icon={Database} title="Data, cloud sync and backup" tone="rose">
             <GuideLocation link="/settings" label="Open Settings">Settings &gt; Data and backup</GuideLocation>
@@ -226,7 +228,7 @@ export default function HelpPage() {
             </div>
           </HelpSection>
 
-          <HelpSection id="api" icon={Cloud} title="Cloud AI" tone="slate" badge="Provider account">
+          {canUseAI && <HelpSection id="api" icon={Cloud} title="Cloud AI" tone="slate" badge="Provider account">
             <GuideLocation link="/settings" label="Choose an AI provider">Settings &gt; AI drafting &gt; Cloud API</GuideLocation>
             <p className="text-sm leading-6 text-slate-700">Approved workspace users can draft through OpenAI or Gemini after an administrator enables the provider and the server has its API key. Provider usage charges may apply.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -240,7 +242,7 @@ export default function HelpPage() {
               ['Limits', 'Workspace policy and individual overrides determine access. Daily user limits, monthly request limits and an optional workspace budget are checked before provider contact.'],
               ['API keys', 'Keys remain in protected Google Cloud Secret Manager and Cloud Run settings. They are never stored in browser settings, Neon user settings or VITE_ variables.'],
             ]} />
-          </HelpSection>
+          </HelpSection>}
         </div>
       </div>
     </>

@@ -131,7 +131,7 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    if (!state.loading && activeTab === 'ai' && state.aiPreferences.mode === 'cloud') {
+    if (!state.loading && auth.canUseAI && activeTab === 'ai' && state.aiPreferences.mode === 'cloud') {
       loadCloudProviders();
     }
   }, [activeTab, auth.workspace?.id, state.aiPreferences.mode, state.loading]);
@@ -404,7 +404,7 @@ export default function SettingsPage() {
 
     { id: 'officers', label: 'Officers', icon: Users },
     { id: 'profile', label: 'Office profile', icon: Building2 },
-    { id: 'ai', label: 'AI settings', icon: Bot },
+    ...(auth.canUseAI ? [{ id: 'ai', label: 'AI settings', icon: Bot }] : []),
     { id: 'reminders', label: 'Reminders', icon: BellRing },
     { id: 'data', label: 'Data & backup', icon: Database },
      { id: 'display', label: 'Display', icon: Type },
@@ -608,7 +608,7 @@ export default function SettingsPage() {
           {canMutateWorkspace && <div className="mt-4 flex justify-end"><button type="button" onClick={saveOfficeProfile} disabled={state.busy === 'profile-save'} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 disabled:bg-slate-400 sm:h-10 sm:w-auto">{state.busy === 'profile-save' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{state.busy === 'profile-save' ? 'Saving profile...' : 'Save drafting profile'}</button></div>}
         </section>}
 
-        {activeTab === 'ai' && <section className="surface rounded-md border-t-4 border-t-cyan-600 p-4">
+        {auth.canUseAI && activeTab === 'ai' && <section className="surface rounded-md border-t-4 border-t-cyan-600 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2"><Bot className="h-5 w-5 text-cyan-700" /><h2 className="text-sm font-semibold text-slate-950">AI drafting</h2></div>

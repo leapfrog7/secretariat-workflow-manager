@@ -30,11 +30,11 @@ export default function AdaptiveSelect({
   const listId = useId();
   const items = useMemo(() => normalizeOptions(options), [options]);
   const selected = items.find((item) => item.value === String(value || ''));
-  const [query, setQuery] = useState(selected?.label || '');
+  const [query, setQuery] = useState('');
   const searchable = items.length > searchThreshold;
 
   useEffect(() => {
-    setQuery(selected?.label || '');
+    setQuery('');
   }, [selected?.label, value]);
 
   const labelContent = label ? (
@@ -65,33 +65,24 @@ export default function AdaptiveSelect({
     );
   }
 
+  const matches = items.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
+  const visible = selected && !matches.includes(selected) ? [selected, ...matches] : matches;
   return (
-    <label className={`block ${className}`}>
-      {labelContent}
-      <input
-        type="text"
-        list={listId}
-        value={query}
-        disabled={disabled}
-        required={required}
-        aria-label={ariaLabel || (!label ? placeholder : undefined)}
-        placeholder={`Search ${label ? label.toLowerCase() : 'options'}...`}
-        autoComplete="off"
-        onChange={(event) => {
-          const nextQuery = event.target.value;
-          setQuery(nextQuery);
-          const match = items.find((item) => item.label.toLocaleLowerCase() === nextQuery.trim().toLocaleLowerCase());
-          if (match) onChange(match.value);
-          else if (!nextQuery) onChange('');
-        }}
-        onBlur={() => setQuery(items.find((item) => item.value === String(value || ''))?.label || '')}
-        className={cx(sharedControlClassName, controlClassName)}
-      />
-      <datalist id={listId}>
-        {items.map((option) => <option key={option.value} value={option.label} />)}
-      </datalist>
-      <span className="mt-1 block text-xs text-slate-500">{hint || `${items.length} options. Start typing to search.`}</span>
-      {error && <span className="mt-1 block text-xs text-red-700">{error}</span>}
-    </label>
+    <div className={cx('space-y-1', className)}>
+      <label className="block" htmlFor={listId}>{labelContent || ariaLabel || placeholder}</label>
+      <input type="search" value={query} disabled={disabled} aria-label={`Search ${label || ariaLabel || 'options'}`}
+        placeholder="Type to narrow the list" className={cx(sharedControlClassName, controlClassName)}
+        onChange={(event) => setQuery(event.target.value)} />
+      <select id={listId} value={value || ''} disabled={disabled} required={required}
+        onChange={(event) => { onChange(event.target.value); setQuery(''); }}
+        className={cx(sharedControlClassName, controlClassName)}>
+        {(includeBlank || !value) && <option value="">{placeholder}</option>}
+        {visible.map((item) => <option key={item.value} value={item.value}>
+          {item.label}{items.some((other) => other !== item && other.label === item.label) ? ` · ${item.value}` : ''}
+        </option>)}
+      </select>
+      <p aria-live="polite" className="text-xs text-slate-500">{query ? matches.length ? 'Choose a match below to change the selection.' : 'No matches. Try another search.' : hint}</p>
+      {error && <span className="block text-xs text-red-700">{error}</span>}
+    </div>
   );
 }

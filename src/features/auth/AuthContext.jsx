@@ -19,6 +19,7 @@ export function AuthProvider({ children }) {
         isAdmin: false,
         isWorkspaceAdmin: false,
         canEdit: true,
+        canUseAI: false,
         error: '',
         refreshWorkspaces: null,
         syncNow: null,

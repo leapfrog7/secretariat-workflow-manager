@@ -124,6 +124,7 @@ export default function RunningSummaryPanel({ issueId, issueTitle, latestSummary
   };
 
   const summarize = async (cloudConfirmed = false) => {
+    if (!auth.canUseAI) return;
     if (!draft.content.trim() && !sourceDocument?.content?.trim()) {
       setError('Add or paste notes before asking AI to summarize them.');
       return;
@@ -266,7 +267,7 @@ export default function RunningSummaryPanel({ issueId, issueTitle, latestSummary
                 </div>
               )}
 
-              <div className="mt-3 rounded-md border border-cyan-200 bg-cyan-50/60 p-3">
+              {auth.canUseAI && <><div className="mt-3 rounded-md border border-cyan-200 bg-cyan-50/60 p-3">
                 {sourceDocument ? (
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-start gap-2">
@@ -306,6 +307,7 @@ export default function RunningSummaryPanel({ issueId, issueTitle, latestSummary
                   {aiStatus.status === 'summarizing' ? 'Summarizing...' : 'Summarize with AI'}
                 </button>
               </div>
+              </>}
               {aiStatus.status === 'complete' && <span className="mt-2 block text-xs text-emerald-700">AI summary ready using {aiStatus.model}. Review it before saving.</span>}
               {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
               <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:justify-end">

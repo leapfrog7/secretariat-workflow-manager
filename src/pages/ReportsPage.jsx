@@ -260,7 +260,7 @@ export default function ReportsPage() {
         )}
       </div>
 
-      {activeReport && <ReportAIRefinement
+      {auth.canUseAI && activeReport && <ReportAIRefinement
         key={reportSignature}
         report={activeReport}
         refinement={refinement}

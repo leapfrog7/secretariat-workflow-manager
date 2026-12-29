@@ -316,7 +316,7 @@ function NoteForm({ issueId, issue, summary, note, notes, communications, refere
   };
 
   const runAI = async (confirmed = false) => {
-    if (!aiConfig) {
+    if (!auth.canUseAI || !aiConfig) {
       setError('AI settings are still loading.');
       return;
     }
@@ -418,7 +418,7 @@ function NoteForm({ issueId, issue, summary, note, notes, communications, refere
     if (eventOrConfirmed?.preventDefault) eventOrConfirmed.preventDefault();
     const instruction = aiChatInstruction.trim();
     const currentNote = form.content;
-    if (!aiConfig) {
+    if (!auth.canUseAI || !aiConfig) {
       setError('AI settings are still loading.');
       return;
     }
@@ -590,7 +590,7 @@ function NoteForm({ issueId, issue, summary, note, notes, communications, refere
   };
 
   const prepareExaminationMap = async (confirmed = false) => {
-    if (!aiConfig || !aiGoal.trim()) {
+    if (!auth.canUseAI || !aiConfig || !aiGoal.trim()) {
       setError(!aiConfig ? 'AI settings are still loading.' : 'State what decision or outcome this note should enable.');
       return;
     }
@@ -623,7 +623,7 @@ function NoteForm({ issueId, issue, summary, note, notes, communications, refere
   };
 
   const rewriteSelection = async (confirmed = false) => {
-    if (!aiConfig) {
+    if (!auth.canUseAI || !aiConfig) {
       setError('AI settings are still loading.');
       return;
     }
@@ -821,7 +821,7 @@ function NoteForm({ issueId, issue, summary, note, notes, communications, refere
         label="Note commands"
         title={note ? `Editing Note ${note.sequence}` : 'New note'}
         status={<OperationStatus state={saveStatus === 'saving' ? 'saving' : saveStatus === 'saved' ? 'saved' : dirty ? 'dirty' : 'idle'} label={!dirty && saveStatus === 'idle' ? 'Ready to edit' : undefined} />}
-        contextAction={(
+        contextAction={auth.canUseAI && (
           <div ref={aiMenuRef} className="relative inline-flex min-w-0">
             <Button type="button" variant="accent" size="md" aria-label={aiBusy ? 'AI is working' : 'Help me write'} onClick={() => openAIAssistance()} disabled={!aiConfig || aiBusy || saveStatus !== 'idle'} className="min-w-12 rounded-r-none border-r-0 px-2.5 sm:min-w-0 sm:px-3">
               {aiBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -841,14 +841,14 @@ function NoteForm({ issueId, issue, summary, note, notes, communications, refere
         )}
         desktopActions={(
           <>
-            <Button type="button" variant="accent" size="sm" onPointerDown={() => { const selection = noteEditorRef.current?.getSelection(); if (selection?.text?.trim()) pendingRewriteSelection.current = selection; }} onMouseDown={(event) => { const selection = noteEditorRef.current?.getSelection(); if (selection?.text?.trim()) { pendingRewriteSelection.current = selection; event.preventDefault(); } }} onClick={() => rewriteSelection()} disabled={!aiConfig || aiBusy || saveStatus !== 'idle'} title={selectedWordCount ? `Rewrite the selected ${selectedWordCount} words with AI` : 'Select text in the note before using AI rewrite'}><Sparkles className="h-4 w-4" />{aiStatus.status === 'rewriting-selection' ? 'Rewriting…' : 'Rewrite selection'}</Button>
+            {auth.canUseAI && <Button type="button" variant="accent" size="sm" onPointerDown={() => { const selection = noteEditorRef.current?.getSelection(); if (selection?.text?.trim()) pendingRewriteSelection.current = selection; }} onMouseDown={(event) => { const selection = noteEditorRef.current?.getSelection(); if (selection?.text?.trim()) { pendingRewriteSelection.current = selection; event.preventDefault(); } }} onClick={() => rewriteSelection()} disabled={!aiConfig || aiBusy || saveStatus !== 'idle'} title={selectedWordCount ? `Rewrite the selected ${selectedWordCount} words with AI` : 'Select text in the note before using AI rewrite'}><Sparkles className="h-4 w-4" />{aiStatus.status === 'rewriting-selection' ? 'Rewriting…' : 'Rewrite selection'}</Button>}
             <Button type="button" variant="secondary" size="sm" onClick={downloadNote} disabled={!form.content.trim() || downloadStatus === 'preparing'}>{downloadStatus === 'preparing' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{downloadStatus === 'complete' ? 'Downloaded' : 'Word'}</Button>
           </>
         )}
         primaryAction={<Button type="submit" variant={saveStatus === 'saved' ? 'success' : 'note'} size="md" loading={saveStatus === 'saving'} loadingLabel="Saving…" disabled={saveStatus !== 'idle'} className="min-w-24 sm:min-w-28">{saveStatus === 'saved' ? <><CheckCircle2 className="h-4 w-4" />Saved</> : <><Save className="h-4 w-4" />Save note</>}</Button>}
         moreActions={(
           <>
-            <button data-command-menu-action type="button" onClick={() => rewriteSelection()} disabled={!aiConfig || aiBusy || saveStatus !== 'idle'} className="flex min-h-10 items-center gap-2 rounded-md px-3 text-left text-xs font-semibold text-indigo-800 hover:bg-indigo-50 disabled:opacity-40 sm:hidden"><Sparkles className="h-4 w-4" />Rewrite selection</button>
+            {auth.canUseAI && <button data-command-menu-action type="button" onClick={() => rewriteSelection()} disabled={!aiConfig || aiBusy || saveStatus !== 'idle'} className="flex min-h-10 items-center gap-2 rounded-md px-3 text-left text-xs font-semibold text-indigo-800 hover:bg-indigo-50 disabled:opacity-40 sm:hidden"><Sparkles className="h-4 w-4" />Rewrite selection</button>}
             <button data-command-menu-action type="button" onClick={downloadNote} disabled={!form.content.trim() || downloadStatus === 'preparing'} className="flex min-h-10 items-center gap-2 rounded-md px-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 sm:hidden"><Download className="h-4 w-4" />Download Word</button>
             <button data-command-menu-action type="button" onClick={onCancel} disabled={saveStatus !== 'idle'} className="flex min-h-10 items-center gap-2 rounded-md px-3 text-left text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40"><X className="h-4 w-4" />Cancel note</button>
           </>
@@ -891,7 +891,7 @@ function NoteForm({ issueId, issue, summary, note, notes, communications, refere
             } : null}
           />
         </Suspense>
-        {form.content.trim() ? (
+        {auth.canUseAI && form.content.trim() ? (
           <NoteAIConversation
             open={aiConversationOpen}
             messages={aiConversation}
@@ -978,7 +978,7 @@ function NoteForm({ issueId, issue, summary, note, notes, communications, refere
         </div>}
       </div>
     </form>
-    {aiDialogOpen && (
+    {auth.canUseAI && aiDialogOpen && (
       <ModalFrame open labelledBy="note-ai-title" busy={aiBusy} onClose={() => setAIDialogOpen(false)} maxWidth="max-w-6xl" className="flex flex-col overflow-hidden border border-slate-200">
           <header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
             <div>

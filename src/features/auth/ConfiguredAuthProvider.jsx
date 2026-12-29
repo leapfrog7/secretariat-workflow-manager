@@ -170,6 +170,30 @@ export default function ConfiguredAuthProvider({ children }) {
     workspaceState.workspace,
   ]);
 
+  const workspaceId = workspaceState.userId === userId ? workspaceState.workspace?.id : '';
+  const [paidScope, setPaidScope] = useState('');
+  const scope = workspaceId && userId ? JSON.stringify([workspaceId, userId]) : '';
+  useEffect(() => {
+    if (!scope) return;
+    let active = true;
+    let request = 0;
+    async function refresh() {
+      const sequence = ++request;
+      let allowed = false;
+      try {
+        const result = await cloudClient.rpc('has_paid_ai_access', { target_workspace_id: workspaceId });
+        allowed = !result.error && result.data === true;
+      } finally {
+        if (active && sequence === request) setPaidScope(allowed ? scope : '');
+      }
+    }
+    const check = () => { refresh().catch(() => {}); };
+    check();
+    window.addEventListener('focus', check);
+    const timer = window.setInterval(check, 60000);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', check); };
+  }, [scope, workspaceId]);
+
   async function refreshProfile() {
     if (!user) return null;
     const profile = await getProfile(user.id);
@@ -217,6 +241,7 @@ export default function ConfiguredAuthProvider({ children }) {
 
   const value = useMemo(() => ({
     mode: 'cloud',
+    canUseAI: Boolean(scope && paidScope === scope),
     loading: Boolean(session.isPending || (user && (profileState.loading || profileState.userId !== user.id || (profileState.profile?.status === 'active' && (workspaceState.loading || workspaceState.userId !== user.id))))),
     user,
     profile: profileState.userId === user?.id ? profileState.profile : null,
@@ -235,7 +260,7 @@ export default function ConfiguredAuthProvider({ children }) {
     requestPasswordReset: (details) => cloudClient.auth.requestPasswordReset(details),
     resetPassword: (details) => cloudClient.auth.resetPassword(details),
     signOut,
-  }), [profileState, session.isPending, user, workspaceState]);
+  }), [profileState, session.isPending, user, workspaceState, paidScope, scope]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

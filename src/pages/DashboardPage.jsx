@@ -114,7 +114,6 @@ export default function DashboardPage() {
         <Card as="aside" className="overflow-hidden">
           <SectionHeader icon={Clock3} title="Continue working" description="Your newest saved Notes and Drafts." action={<Link to="/casework" className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900">Casework <ArrowRight className="h-3.5 w-3.5" /></Link>} />
           {state.activity.length ? <div className="divide-y divide-[var(--swm-border)]">{state.activity.map((item) => <RecentWorkRow key={item.issue.id} item={item} />)}</div> : <><div className="flex items-center gap-3 px-3 py-4 sm:hidden"><span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500"><FileText className="h-4 w-4" /></span><div><p className="text-sm font-bold text-[var(--swm-ink)]">No saved work yet</p><p className="mt-0.5 text-xs text-[var(--swm-muted)]">Recent Notes and Drafts will appear here.</p></div></div><div className="hidden p-4 sm:block"><EmptyState icon={FileText} title="No saved work yet" message="Recent Notes and Drafts will appear here." /></div></>}
-          <div className="hidden border-t border-[var(--swm-border)] bg-[var(--swm-surface-subtle)] p-3 sm:block"><Link to="/casework" className="flex min-h-10 items-center justify-center gap-2 rounded-[var(--swm-radius-md)] bg-[var(--swm-ink)] px-3 text-xs font-semibold text-white hover:bg-[#23444c]"><FilePenLine className="h-4 w-4 text-teal-200" />Continue Casework</Link></div>
         </Card>
       </div>
     </div>

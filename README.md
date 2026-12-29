@@ -434,3 +434,16 @@ See the in-application **How to use** page for user-facing instructions and the 
 - Use fictional or approved data for demonstrations.
 - Keep row-level security enabled and verify policies after schema changes.
 - Treat every AI-generated draft as unverified until reviewed and approved by the responsible officer.
+## Paid AI access
+
+Manual Notes, Drafts, running summaries and reports are available under the existing workspace permissions. AI requires an active account, an active workspace membership and an unexpired grant for that user in that workspace. Cloud generation also checks the provider policy, Issue permissions and quotas.
+
+Apply migration `030_paid_ai_access.sql` before releasing the updated protected API and frontend. A trusted operator can provision an entitlement after confirming payment. Execute the following as a parameterized statement with the workspace UUID, profile user ID and paid-through timestamp:
+
+```sql
+INSERT INTO public.paid_ai_access (workspace_id, user_id, expires_at)
+VALUES ($1, $2, $3)
+ON CONFLICT (workspace_id, user_id) DO UPDATE SET expires_at = EXCLUDED.expires_at;
+```
+
+Delete the corresponding row to revoke access. The client refreshes eligibility on window focus and once a minute. Cloud requests check at reservation time. Billing and payment collection are external to this workflow.

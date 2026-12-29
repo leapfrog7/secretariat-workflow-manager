@@ -608,17 +608,15 @@ export default function IssueRegisterPage() {
       ? "Next appearance"
       : "Recently updated";
   const advancedFiltersActive = Boolean(
-    filters.focus || filters.status || filters.divisionId || filters.sort !== expectedSort,
+    filters.focus || filters.status || filters.divisionId,
   );
-  const activeFilterCount = [filters.focus, filters.status, filters.divisionId, filters.sort !== expectedSort].filter(Boolean).length;
+  const activeFilterCount = [filters.focus, filters.status, filters.divisionId].filter(Boolean).length;
   const activeFilterLabels = [
     filters.focus ? `Focus: ${FOCUS_VIEWS[filters.focus]}` : "",
     filters.status ? `Status: ${filters.status}` : "",
     filters.divisionId ? `Division: ${filters.divisionId === "__unassigned__" ? "Unassigned" : data.divisions.find((division) => division.id === filters.divisionId)?.name || "Selected"}` : "",
-    filters.sort !== expectedSort ? `Sort: ${filters.sort}` : "",
   ].filter(Boolean);
-  const draftExpectedSort = filterDraft.archiveMode === "Scheduled" ? "Next appearance" : "Recently updated";
-  const draftFilterCount = [filterDraft.focus, filterDraft.status, filterDraft.divisionId, filterDraft.sort !== draftExpectedSort].filter(Boolean).length;
+  const draftFilterCount = [filterDraft.focus, filterDraft.status, filterDraft.divisionId].filter(Boolean).length;
 
   const setFocusQuery = (focus) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -761,6 +759,7 @@ export default function IssueRegisterPage() {
               </div>
             </div>
           ) : null}
+          {filters.sort !== expectedSort && <p className="mt-2 text-xs text-slate-600">Sorted by {filters.sort}</p>}
           {advancedFiltersActive ? <div className="mt-3 flex items-center gap-2 border-t border-slate-200 pt-3" role="status" aria-label="Active Issue filters"><span className="shrink-0 text-xs font-bold text-slate-700">Filtered</span><div className="mobile-scroll-strip flex min-w-0 flex-1 gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">{activeFilterLabels.map((label) => <span key={label} className="shrink-0 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">{label}</span>)}</div><button type="button" onClick={clearAdvancedFilters} className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900">Clear</button></div> : null}
         </section>
         {data.communicationsError && hasSearchQuery ? (

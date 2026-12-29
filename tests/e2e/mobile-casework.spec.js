@@ -34,26 +34,13 @@ test('Create action opens a usable mobile Issue form', async ({ page }) => {
   await expect(page.getByLabel('Title')).toHaveCSS('font-size', '16px');
 });
 
-test('Noting guided sources and paste sheets remain inside the viewport', async ({ page }) => {
-  await openNewIssueCasework(page, 'Mobile noting test');
+test('standard accounts can write and save a Note without AI', async ({ page }) => {
+  await openNewIssueCasework(page, 'Manual noting');
   await page.getByRole('button', { name: 'Add note' }).click();
-  await page.getByRole('button', { name: 'Help me write' }).click();
-  const noteDialog = page.getByRole('dialog', { name: 'Prepare a note' });
-  await expect(noteDialog).toBeVisible();
-  await expectDialogInsideViewport(page, noteDialog);
-  await noteDialog.getByRole('button', { name: 'Continue' }).click();
-  await noteDialog.getByLabel(/Goal of this Note/i).fill('Recommend the appropriate course of action.');
-  await noteDialog.getByRole('button', { name: 'Continue' }).click();
-  await expect(noteDialog.getByText('Choose file', { exact: true })).toBeVisible();
-  await expect(noteDialog.getByText('Paste text', { exact: true })).toBeVisible();
-  await expectDialogInsideViewport(page, noteDialog);
-
-  await noteDialog.getByRole('button', { name: /Paste text/ }).click();
-  const pasteDialog = page.getByRole('dialog', { name: 'Paste source text' });
-  await expect(pasteDialog).toBeVisible();
-  await expectDialogInsideViewport(page, pasteDialog);
-  await pasteDialog.getByLabel('Source text').fill('Finance Division has requested comments within seven days.');
-  await expect(pasteDialog.getByRole('button', { name: 'Use this text' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Help me write' })).toHaveCount(0);
+  await page.locator('.tiptap[contenteditable=true]').fill('Finance Division requested comments.');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByText('Finance Division requested comments.', { exact: true }).first()).toBeVisible();
 });
 
 test('Reference Library opens from mobile navigation and accepts retained text', async ({ page }) => {

@@ -423,6 +423,13 @@ test('collaboration access is enforced by PostgreSQL policies and revision funct
   });
 
   await context.test('Cloud AI report authorization checks Issue access and reserves usage atomically', async () => {
+    await useOwner();
+    await client.query("DELETE FROM public.paid_ai_access WHERE workspace_id = $1 AND user_id = 'editor'", [ids.workspace]);
+    await useIdentity('editor');
+    const reserve = 'SELECT * FROM public.authorize_cloud_ai_report_request($1, \'gemini\', $2, $3, 100)';
+    await assert.rejects(client.query(reserve, [ids.workspace, [ids.issue], ids.reportRequest]), /Paid AI access/);
+    await useOwner();
+    await client.query("INSERT INTO public.paid_ai_access VALUES ($1, 'editor', now() + interval '1 day')", [ids.workspace]);
     await useIdentity('editor');
     const allowed = await client.query(
       `SELECT * FROM public.authorize_cloud_ai_report_request(
