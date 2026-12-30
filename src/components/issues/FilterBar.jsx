@@ -20,7 +20,7 @@ export default function FilterBar({ filters, divisions = [], onChange }) {
           { value: '__unassigned__', label: 'Unassigned' },
           ...divisions.map((division) => ({ value: division.id, label: division.is_active ? division.name : `${division.name} (inactive)` })),
         ]} placeholder="All divisions" />
-        <Select label="Sort" value={filters.sort} onChange={(value) => update('sort', value)} options={['Recently updated', 'Next appearance', 'Date opened', 'Title']} includeAll={false} />
+        <Select label="Sort" value={filters.sort} onChange={(value) => update('sort', value)} options={['Status priority', 'Recently updated', 'Next appearance', 'Date opened', 'Title']} includeAll={false} />
     </div>
   );
 }

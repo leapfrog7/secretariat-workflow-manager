@@ -57,13 +57,20 @@ import { findCurrentPositionMilestone } from "../utils/positionUpdateUtils";
 import Alert from "../components/ui/Alert";
 import OperationStatus from "../components/ui/OperationStatus";
 
+const statusRank = new Map([
+  ["Pending", 0],
+  ["In Progress", 1],
+  ["Awaiting Discussion", 2],
+  ["Completed", 4],
+]);
+
 const defaultFilters = {
   query: "",
   focus: "",
   status: "",
   divisionId: "",
   archiveMode: "Current",
-  sort: "Recently updated",
+  sort: "Status priority",
 };
 
 const REGISTER_PAGE_SIZES = [25, 50, 100];
@@ -537,6 +544,10 @@ export default function IssueRegisterPage() {
       ];
     });
     return rows.sort((a, b) => {
+      if (deferredFilters.sort === "Status priority") {
+        const rankDifference = (statusRank.get(a.status) ?? 3) - (statusRank.get(b.status) ?? 3);
+        return rankDifference || new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
+      }
       if (deferredFilters.sort === "Recently updated")
         return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
       if (deferredFilters.sort === "Next appearance")
@@ -606,7 +617,7 @@ export default function IssueRegisterPage() {
   const expectedSort =
     filters.archiveMode === "Scheduled"
       ? "Next appearance"
-      : "Recently updated";
+      : defaultFilters.sort;
   const advancedFiltersActive = Boolean(
     filters.focus || filters.status || filters.divisionId,
   );
@@ -723,7 +734,7 @@ export default function IssueRegisterPage() {
                     archiveMode === "Scheduled"
                       ? "Next appearance"
                       : current.sort === "Next appearance"
-                        ? "Recently updated"
+                        ? defaultFilters.sort
                         : current.sort,
                 }))
               }
