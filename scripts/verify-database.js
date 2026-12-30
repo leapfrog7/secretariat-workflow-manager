@@ -20,7 +20,7 @@ const [tables, policies, functions, migrations, triggers, workspaces, membership
     SELECT count(*)::int AS count
     FROM information_schema.tables
     WHERE table_schema = 'public'
-      AND table_name IN ('profiles', 'workspaces', 'workspace_members', 'workspace_divisions', 'division_members', 'issue_access_grants', 'audit_events', 'cloud_issues', 'cloud_officers', 'cloud_issue_items', 'cloud_workspace_settings', 'cloud_user_settings', 'cloud_notifications', 'automation_runs', 'cloud_ai_provider_settings', 'cloud_ai_user_permissions', 'cloud_ai_generation_logs', 'paragraph_bank_entries', 'casework_operational_events', 'push_subscriptions', 'push_notification_deliveries', 'workspace_references', 'issue_reference_links')
+      AND table_name IN ('profiles', 'workspaces', 'workspace_members', 'workspace_divisions', 'division_members', 'issue_access_grants', 'audit_events', 'cloud_issues', 'cloud_officers', 'cloud_issue_items', 'cloud_workspace_settings', 'cloud_user_settings', 'cloud_notifications', 'automation_runs', 'cloud_ai_provider_settings', 'cloud_ai_user_permissions', 'cloud_ai_generation_logs', 'paragraph_bank_entries', 'casework_operational_events', 'push_subscriptions', 'push_notification_deliveries', 'workspace_references', 'issue_reference_links', 'paid_ai_access')
   `),
   query("SELECT count(*)::int AS count FROM pg_policies WHERE schemaname = 'public'"),
   query(`
@@ -64,7 +64,9 @@ const [tables, policies, functions, migrations, triggers, workspaces, membership
         'register_push_subscription',
         'unregister_push_subscription',
         'save_workspace_reference_revision',
-        'save_issue_reference_link_revision'
+        'save_issue_reference_link_revision',
+        'has_paid_ai_access',
+        'check_ai_reservation_entitlement'
       )
   `),
   query(`
@@ -99,7 +101,8 @@ const [tables, policies, functions, migrations, triggers, workspaces, membership
       '026_workspace_configuration_hardening.sql',
       '027_web_push_deadline_notifications.sql',
       '028_workspace_reference_library.sql',
-      '029_reference_link_authorization_hardening.sql'
+      '029_reference_link_authorization_hardening.sql',
+      '030_paid_ai_access.sql'
     )
   `),
   query(`
@@ -111,7 +114,8 @@ const [tables, policies, functions, migrations, triggers, workspaces, membership
         'preserve_last_workspace_administrator_trigger',
         'require_issue_division_when_enforced_trigger',
         'enforce_issue_access_management_trigger',
-        'enforce_draft_snapshot_retention_trigger'
+        'enforce_draft_snapshot_retention_trigger',
+        'require_paid_ai'
       )
   `),
   query('SELECT count(*)::int AS count FROM public.workspaces WHERE is_active = true'),
@@ -129,11 +133,11 @@ const result = {
 };
 
 const expected = {
-  tables: 23,
-  policies: 53,
-  functions: 36,
-  migrationRecords: 29,
-  securityGuardTriggers: 5,
+  tables: 24,
+  policies: 54,
+  functions: 38,
+  migrationRecords: 30,
+  securityGuardTriggers: 6,
 };
 const valid = Object.entries(expected).every(([key, value]) => result[key] === value);
 
